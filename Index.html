@@ -1,0 +1,1305 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Fengshui 3D & Loupan San He (Di Pan, Ren Pan, Tian Pan)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- MapLibre GL JS v4.7.1 -->
+    <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+    <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Font: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #090d16;
+            color: #e2e8f0;
+            overflow: hidden;
+            touch-action: manipulation;
+        }
+        /* Custom Range Slider */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: #1e293b;
+            height: 6px;
+            border-radius: 999px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #f59e0b;
+            border: 2px solid #ffffff;
+            cursor: pointer;
+            box-shadow: 0 0 8px rgba(245, 158, 11, 0.5);
+        }
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+        /* Hide default MapLibre attribution clutter for clean HUD */
+        .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left {
+            display: none !important;
+        }
+    </style>
+</head>
+<body class="h-[100dvh] w-screen flex flex-col bg-[#090d16] text-slate-200 select-none">
+
+    <!-- TOAST NOTIFICATION (Pengganti alert()) -->
+    <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-[100] flex flex-col gap-2 pointer-events-none w-[90%] max-w-sm"></div>
+
+    <!-- HEADER BAR -->
+    <header class="h-14 shrink-0 bg-gradient-to-r from-[#1a0a0d] via-[#0f172a] to-[#0a1622] border-b border-amber-500/25 px-3 lg:px-4 flex items-center justify-between z-30 shadow-md">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center shadow-lg border border-amber-200/50 shrink-0">
+                <span class="text-[#3a0a0a] font-black text-lg leading-none">☯</span>
+            </div>
+            <div class="leading-tight">
+                <div class="flex items-center gap-1.5">
+                    <h1 class="text-amber-400 font-extrabold text-sm sm:text-base tracking-wide">FENGSHUI 3D</h1>
+                    <span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 text-[9px] px-1.5 py-0.5 rounded font-bold">SAN HE</span>
+                </div>
+                <p class="text-[10px] text-slate-400 hidden sm:block">Loupan Di Pan • Ren Pan • Tian Pan & Peta 3D</p>
+            </div>
+        </div>
+
+        <!-- Status Sensor & Desktop Sidebar Toggles -->
+        <div class="flex items-center gap-2">
+            <div id="sensor-status-badge" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] sm:text-xs font-medium bg-slate-800/90 border border-slate-700 text-slate-300">
+                <span id="sensor-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+                <span id="sensor-text" class="truncate max-w-[130px] sm:max-w-none">Mode Manual</span>
+            </div>
+
+            <!-- Desktop Collapse Buttons -->
+            <div class="hidden lg:flex items-center gap-1.5 ml-1">
+                <button onclick="toggleDesktopSidebar('left')" title="Tampilkan/Sembunyikan Panel Kiri" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
+                    <i data-lucide="panel-left" class="w-4 h-4"></i>
+                </button>
+                <button onclick="toggleDesktopSidebar('right')" title="Tampilkan/Sembunyikan Panel Kanan" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition">
+                    <i data-lucide="panel-right" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN WORKSPACE -->
+    <div class="flex-1 flex relative overflow-hidden">
+
+        <!-- LEFT SIDEBAR (DESKTOP): LOUPAN DIGITAL & GPS -->
+        <aside id="sidebar-left" class="hidden lg:flex flex-col w-80 xl:w-[340px] shrink-0 bg-[#0d1321] border-r border-slate-800/80 z-20 overflow-y-auto p-3.5 space-y-3.5 transition-all duration-300">
+            <div id="section-loupan" class="space-y-3.5">
+                <!-- Kompas HP & Kunci Arah -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button id="btn-compass" onclick="toggleLiveCompass()" class="py-2 px-2.5 rounded-xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-amber-400 text-slate-950 font-bold text-xs shadow-lg flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="smartphone" class="w-4 h-4"></i>
+                        <span id="btn-compass-text">Kompas HP</span>
+                    </button>
+                    <button id="btn-lock" onclick="toggleLockHeading()" class="py-2 px-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold text-xs flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="unlock" id="lock-icon" class="w-3.5 h-3.5 text-amber-400"></i>
+                        <span id="btn-lock-text">Kunci Arah</span>
+                    </button>
+                </div>
+
+                <!-- Toggle Peta Ikut Kompas -->
+                <div class="flex items-center justify-between bg-slate-900/80 border border-slate-800 px-3 py-2 rounded-xl">
+                    <span class="text-xs text-slate-300 flex items-center gap-1.5">
+                        <i data-lucide="rotate-cw" class="w-3.5 h-3.5 text-amber-400"></i> Peta 3D Ikut Kompas
+                    </span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" id="toggle-map-follow" class="sr-only peer" checked>
+                        <div class="w-9 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+                    </label>
+                </div>
+
+                <!-- Piringan Loupan Digital 2D -->
+                <div class="bg-[#080c14] border border-amber-500/20 rounded-2xl p-3 flex flex-col items-center relative shadow-inner">
+                    <div class="relative w-[225px] h-[225px] flex items-center justify-center">
+                        <canvas id="luopan-canvas" width="512" height="512" class="w-full h-full drop-shadow-[0_0_20px_rgba(245,158,11,0.18)]"></canvas>
+                        <!-- Heaven Heart Cross (Garis Bidik Merah) -->
+                        <div class="absolute inset-0 pointer-events-none flex items-center justify-center">
+                            <div class="w-[1.5px] h-[95%] bg-red-500/90"></div>
+                            <div class="h-[1.5px] w-[95%] bg-red-500/90 absolute"></div>
+                            <div class="w-0 h-0 border-l-[6px] border-l-transparent border-r-[6px] border-r-transparent border-t-[10px] border-t-red-500 absolute -top-1"></div>
+                            <div class="w-2.5 h-2.5 rounded-full bg-red-600 border border-amber-200 z-10"></div>
+                        </div>
+                    </div>
+
+                    <!-- Arah Hadap & Duduk (Di Pan) -->
+                    <div class="w-full mt-3 grid grid-cols-2 gap-2 text-center">
+                        <div class="bg-slate-900/90 border border-amber-500/35 rounded-xl p-2">
+                            <div class="text-[10px] text-amber-400 uppercase tracking-wider font-semibold">Hadap (Di Pan)</div>
+                            <div id="info-facing-deg" class="text-base font-black text-white font-mono mt-0.5">143.0°</div>
+                            <div id="info-facing-shan" class="text-[11px] font-semibold text-amber-300">Tenggara • Xun 巽</div>
+                        </div>
+                        <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2">
+                            <div class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold">Duduk (Di Pan)</div>
+                            <div id="info-sitting-deg" class="text-base font-black text-slate-200 font-mono mt-0.5">323.0°</div>
+                            <div id="info-sitting-shan" class="text-[11px] font-semibold text-slate-300">Barat Laut • Qian 乾</div>
+                        </div>
+                    </div>
+
+                    <!-- Legenda 3 Piringan San He -->
+                    <div class="w-full mt-2.5 grid grid-cols-3 gap-1.5 text-[10px] text-center">
+                        <div class="bg-amber-500/10 border border-amber-500/30 rounded-lg py-1 px-1">
+                            <div class="font-bold text-amber-400">Di Pan (0°)</div>
+                            <div class="text-slate-400 text-[9px]">Hadap/Duduk</div>
+                        </div>
+                        <div class="bg-orange-500/10 border border-orange-500/30 rounded-lg py-1 px-1">
+                            <div class="font-bold text-orange-400">Ren Pan (-7.5°)</div>
+                            <div class="text-slate-400 text-[9px]">Lihat Sha</div>
+                        </div>
+                        <div class="bg-sky-500/10 border border-sky-500/30 rounded-lg py-1 px-1">
+                            <div class="font-bold text-sky-400">Tian Pan (+7.5°)</div>
+                            <div class="text-slate-400 text-[9px]">Lihat Air</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Pusat Rumah & GPS -->
+                <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                            <i data-lucide="crosshair" class="w-3.5 h-3.5"></i> Pusat Rumah / GPS
+                        </span>
+                        <button onclick="getMyGPS()" class="text-[11px] bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-2.5 py-1 rounded-lg flex items-center gap-1 transition">
+                            <i data-lucide="navigation" class="w-3 h-3"></i> GPS HP
+                        </button>
+                    </div>
+                    <button onclick="setHomeToMapCenter()" class="w-full py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center justify-center gap-1.5 transition">
+                        <i data-lucide="target" class="w-3.5 h-3.5"></i> Set Pusat ke Tengah Peta
+                    </button>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="text-[10px] text-slate-400 block mb-0.5">Latitude</label>
+                            <input id="input-lat" type="number" step="0.000001" value="-7.281234" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-white focus:border-amber-500 outline-none">
+                        </div>
+                        <div>
+                            <label class="text-[10px] text-slate-400 block mb-0.5">Longitude</label>
+                            <input id="input-lng" type="number" step="0.000001" value="112.752341" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-xs font-mono text-white focus:border-amber-500 outline-none">
+                        </div>
+                    </div>
+                    <button onclick="applyManualCoords()" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 transition">
+                        Terapkan Koordinat Manual
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- CENTER: 3D MAP WORKSPACE -->
+        <main class="flex-1 relative bg-[#060911] overflow-hidden">
+            <!-- MapLibre Container -->
+            <div id="map" class="w-full h-full"></div>
+
+            <!-- TOP QUICK BAR DI ATAS PETA: PILIH PIRINGAN SAN HE & RADIUS CEPAT -->
+            <div class="absolute top-2.5 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-1.5 w-[94%] max-w-md pointer-events-none">
+                <!-- Bar Pil Ganti Piringan -->
+                <div class="pointer-events-auto flex items-center gap-1 bg-slate-950/90 backdrop-blur-md border border-slate-700/80 p-1 rounded-full shadow-xl">
+                    <button onclick="setPlateMode('sanhe')" data-plate="sanhe" class="plate-pill px-2.5 py-1 rounded-full text-[11px] font-bold transition">3 Ring</button>
+                    <button onclick="setPlateMode('dipan')" data-plate="dipan" class="plate-pill px-2.5 py-1 rounded-full text-[11px] font-bold transition">Di Pan</button>
+                    <button onclick="setPlateMode('renpan')" data-plate="renpan" class="plate-pill px-2.5 py-1 rounded-full text-[11px] font-bold transition">Ren (Sha)</button>
+                    <button onclick="setPlateMode('tianpan')" data-plate="tianpan" class="plate-pill px-2.5 py-1 rounded-full text-[11px] font-bold transition">Tian (Air)</button>
+                </div>
+
+                <!-- Quick Radius Bar (Sangat praktis di HP & Laptop) -->
+                <div class="pointer-events-auto flex items-center gap-2 bg-slate-950/85 backdrop-blur-md border border-slate-700/70 px-2.5 py-1 rounded-full shadow-lg text-[11px]">
+                    <span class="text-slate-400 font-medium">Radius:</span>
+                    <button onclick="adjustRadius(-20)" class="w-6 h-6 rounded-full bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-amber-400 font-bold flex items-center justify-center transition">−</button>
+                    <span id="quick-radius-val" class="font-mono font-bold text-amber-300 min-w-[46px] text-center">150 m</span>
+                    <button onclick="adjustRadius(20)" class="w-6 h-6 rounded-full bg-slate-800 hover:bg-amber-500 hover:text-slate-950 text-amber-400 font-bold flex items-center justify-center transition">+</button>
+                </div>
+
+                <!-- Banner Mode Penanda Aktif -->
+                <div id="map-mode-banner" class="hidden pointer-events-auto bg-amber-500 text-slate-950 font-bold text-xs px-3.5 py-1.5 rounded-full shadow-xl flex items-center gap-2">
+                    <span id="map-mode-text">Klik di peta untuk menandai...</span>
+                    <button onclick="setClickMode('none')" class="bg-slate-950/20 hover:bg-slate-950/30 rounded-full p-0.5">
+                        <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Floating Quick Buttons (Kiri Bawah Peta) -->
+            <div class="absolute bottom-3 left-3 z-20 flex flex-col gap-2">
+                <button onclick="flyToHome()" title="Fokus ke Rumah" class="w-9 h-9 rounded-xl bg-slate-950/85 hover:bg-slate-800 border border-slate-700/80 text-amber-400 flex items-center justify-center shadow-lg transition">
+                    <i data-lucide="home" class="w-4 h-4"></i>
+                </button>
+                <button onclick="getMyGPS()" title="Lokasi GPS Saya" class="w-9 h-9 rounded-xl bg-slate-950/85 hover:bg-slate-800 border border-slate-700/80 text-emerald-400 flex items-center justify-center shadow-lg transition">
+                    <i data-lucide="locate-fixed" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Telemetry HUD (Kanan Bawah Peta) -->
+            <div class="absolute bottom-3 right-3 z-20 bg-slate-950/80 backdrop-blur-md border border-slate-700/70 px-2.5 py-1 rounded-xl text-[10px] font-mono text-amber-300 shadow-lg pointer-events-none flex items-center gap-2">
+                <span>Putar: <strong id="hud-bearing" class="text-white">143°</strong></span>
+                <span class="text-slate-600">|</span>
+                <span>Miring: <strong id="hud-pitch" class="text-white">45°</strong></span>
+                <span class="text-slate-600 hidden sm:inline">|</span>
+                <span class="hidden sm:inline">Zoom: <strong id="hud-zoom" class="text-white">17.0</strong></span>
+            </div>
+        </main>
+
+        <!-- RIGHT SIDEBAR (DESKTOP): OVERLAY, PENANDA & KAMERA 3D -->
+        <aside id="sidebar-right" class="hidden lg:flex flex-col w-80 xl:w-[340px] shrink-0 bg-[#0d1321] border-l border-slate-800/80 z-20 overflow-hidden transition-all duration-300">
+            <!-- Sub-tab Kanan (Desktop) -->
+            <div class="flex border-b border-slate-800 bg-slate-950/50 p-1.5 gap-1 shrink-0">
+                <button id="desk-tab-kontrol" onclick="switchRightSubTab('kontrol')" class="flex-1 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="sliders" class="w-3.5 h-3.5"></i> 3D & Ukuran
+                </button>
+                <button id="desk-tab-penanda" onclick="switchRightSubTab('penanda')" class="flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Penanda (<span id="marker-count-desk">0</span>)
+                </button>
+            </div>
+
+            <div id="right-panel-content" class="flex-1 overflow-y-auto p-3.5 space-y-3.5">
+                <!-- SECTION: KONTROL OVERLAY & KAMERA 3D -->
+                <div id="section-kontrol" class="space-y-3.5">
+                    <!-- Kontrol Overlay Loupan di Peta -->
+                    <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                                <i data-lucide="layers" class="w-4 h-4"></i> Overlay Loupan di Peta
+                            </h3>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="toggle-overlay" class="sr-only peer" checked>
+                                <div class="w-9 h-5 bg-slate-700 rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-amber-500"></div>
+                            </label>
+                        </div>
+
+                        <!-- Mode Piringan Dropdown/Buttons -->
+                        <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                            <button onclick="setPlateMode('sanhe')" data-plate="sanhe" class="plate-btn py-1.5 px-2 rounded-lg border border-slate-700 bg-slate-800 text-slate-200 font-semibold transition">3 Piringan (San He)</button>
+                            <button onclick="setPlateMode('dipan')" data-plate="dipan" class="plate-btn py-1.5 px-2 rounded-lg border border-slate-700 bg-slate-800 text-amber-300 font-semibold transition">Di Pan (Emas)</button>
+                            <button onclick="setPlateMode('renpan')" data-plate="renpan" class="plate-btn py-1.5 px-2 rounded-lg border border-slate-700 bg-slate-800 text-orange-400 font-semibold transition">Ren Pan (Sha)</button>
+                            <button onclick="setPlateMode('tianpan')" data-plate="tianpan" class="plate-btn py-1.5 px-2 rounded-lg border border-slate-700 bg-slate-800 text-sky-400 font-semibold transition">Tian Pan (Air)</button>
+                        </div>
+
+                        <!-- Radius Loupan (20m - 1000m) -->
+                        <div class="space-y-1.5">
+                            <div class="flex justify-between items-center text-xs">
+                                <span class="text-slate-300">Radius Loupan</span>
+                                <div class="flex items-center gap-1.5">
+                                    <button onclick="adjustRadius(-20)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 font-bold">−</button>
+                                    <span id="val-radius" class="font-mono font-bold text-amber-400 min-w-[48px] text-center">150 m</span>
+                                    <button onclick="adjustRadius(20)" class="w-6 h-6 rounded bg-slate-800 hover:bg-slate-700 border border-slate-700 text-amber-400 font-bold">+</button>
+                                </div>
+                            </div>
+                            <input type="range" id="slide-radius" min="20" max="1000" step="10" value="150" class="w-full">
+                        </div>
+
+                        <!-- Transparansi Overlay -->
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-300">Transparansi Overlay</span>
+                                <span id="val-opacity" class="font-mono text-amber-400">75%</span>
+                            </div>
+                            <input type="range" id="slide-opacity" min="0" max="100" value="75" class="w-full">
+                        </div>
+                    </div>
+
+                    <!-- Kontrol Kamera 3D -->
+                    <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-3">
+                        <h3 class="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                            <i data-lucide="video" class="w-4 h-4"></i> Kamera 3D (Putar, Miring, Zoom)
+                        </h3>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-300">Putar 360° (Bearing)</span>
+                                <span id="val-bearing" class="font-mono font-bold text-amber-400">143°</span>
+                            </div>
+                            <input type="range" id="slide-bearing" min="0" max="360" step="1" value="143" class="w-full">
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-300">Miring 3D (Pitch)</span>
+                                <span id="val-pitch" class="font-mono font-bold text-amber-400">45°</span>
+                            </div>
+                            <input type="range" id="slide-pitch" min="0" max="70" step="1" value="45" class="w-full">
+                        </div>
+
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-300">Zoom Peta</span>
+                                <span id="val-zoom" class="font-mono font-bold text-amber-400">17.0</span>
+                            </div>
+                            <input type="range" id="slide-zoom" min="14" max="20" step="0.1" value="17" class="w-full">
+                        </div>
+
+                        <!-- Preset Kamera -->
+                        <div class="grid grid-cols-2 gap-1.5 pt-1 text-[11px]">
+                            <button onclick="applyPreset('utara')" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">Utara di Atas</button>
+                            <button onclick="applyPreset('hadap')" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">Hadap di Atas</button>
+                            <button onclick="applyPreset('2d')" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">Tampak Atas 2D</button>
+                            <button onclick="applyPreset('3d')" class="py-1.5 px-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition">3D Miring</button>
+                            <button onclick="flyToHome()" class="col-span-2 py-1.5 px-2 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 font-bold transition">Ke Rumah (Pusat)</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SECTION: PENANDA LINGKUNGAN (SHA / AIR / JALAN) -->
+                <div id="section-penanda" class="hidden space-y-3.5">
+                    <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                        <div class="text-xs font-bold text-amber-400">Tambah Penanda Formasi (Klik Peta)</div>
+                        <p class="text-[11px] text-slate-400 leading-relaxed">
+                            Otomatis dihitung dengan piringan yang tepat: <strong class="text-orange-400">Sha → Ren Pan (-7.5°)</strong>, <strong class="text-sky-400">Air/Jalan → Tian Pan (+7.5°)</strong>. Marker bisa digeser (drag).
+                        </p>
+                        <div class="grid grid-cols-1 gap-2">
+                            <button onclick="setClickMode('sha')" data-mode="sha" class="mode-btn py-2 px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-xs font-bold text-red-300 flex items-center justify-between transition">
+                                <span>⛰️ + Gunung / Gedung (Sha)</span>
+                                <span class="text-[10px] bg-red-950/80 px-1.5 py-0.5 rounded text-orange-300">Ren Pan</span>
+                            </button>
+                            <button onclick="setClickMode('air')" data-mode="air" class="mode-btn py-2 px-3 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-xs font-bold text-sky-300 flex items-center justify-between transition">
+                                <span>🌊 + Sungai / Air (Water)</span>
+                                <span class="text-[10px] bg-sky-950/80 px-1.5 py-0.5 rounded text-sky-300">Tian Pan</span>
+                            </button>
+                            <button onclick="setClickMode('jalan')" data-mode="jalan" class="mode-btn py-2 px-3 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-bold text-amber-300 flex items-center justify-between transition">
+                                <span>🛣️ + Jalan (Qi / Air Maya)</span>
+                                <span class="text-[10px] bg-amber-950/80 px-1.5 py-0.5 rounded text-amber-300">Tian Pan</span>
+                            </button>
+                        </div>
+                        <button onclick="setClickMode('none')" data-mode="none" class="mode-btn w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition">
+                            ✋ Selesai Menandai (Mode Geser)
+                        </button>
+                    </div>
+
+                    <!-- Daftar Penanda -->
+                    <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-3 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-200">Hasil Pembacaan Penanda</span>
+                            <button onclick="clearAllMarkers()" class="text-[11px] text-red-400 hover:text-red-300 font-medium">Hapus Semua</button>
+                        </div>
+                        <div id="markers-list" class="space-y-2 text-xs">
+                            <div class="text-center py-4 text-slate-500 text-[11px]">Belum ada penanda. Pilih kategori di atas lalu ketuk peta.</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- MOBILE BOTTOM SHEET DRAWER (< lg) -->
+        <div id="mobile-drawer" class="lg:hidden fixed bottom-14 left-0 right-0 z-30 bg-[#0d1321]/95 backdrop-blur-lg border-t border-amber-500/30 rounded-t-2xl shadow-2xl transform translate-y-full transition-transform duration-300 flex flex-col max-h-[60dvh]">
+            <div class="flex items-center justify-between px-4 py-2.5 border-b border-slate-800 shrink-0">
+                <span id="mobile-drawer-title" class="text-xs font-bold text-amber-400 uppercase tracking-wider">Loupan Digital</span>
+                <button onclick="closeMobileDrawer()" class="p-1 rounded-lg bg-slate-800 text-slate-300 hover:text-white">
+                    <i data-lucide="chevron-down" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="mobile-drawer-body" class="overflow-y-auto p-3.5 space-y-3.5"></div>
+        </div>
+    </div>
+
+    <!-- MOBILE BOTTOM NAVIGATION BAR -->
+    <nav class="lg:hidden h-14 shrink-0 bg-[#0a0f1c] border-t border-slate-800 flex items-center justify-around px-1 z-40">
+        <button id="mob-tab-peta" onclick="closeMobileDrawer()" class="flex flex-col items-center justify-center flex-1 py-1 text-amber-400 transition">
+            <i data-lucide="map" class="w-5 h-5"></i>
+            <span class="text-[10px] font-semibold mt-0.5">Peta</span>
+        </button>
+        <button id="mob-tab-loupan" onclick="openMobileTab('loupan')" class="flex flex-col items-center justify-center flex-1 py-1 text-slate-400 hover:text-amber-400 transition">
+            <i data-lucide="compass" class="w-5 h-5"></i>
+            <span class="text-[10px] font-semibold mt-0.5">Loupan</span>
+        </button>
+        <button id="mob-tab-penanda" onclick="openMobileTab('penanda')" class="flex flex-col items-center justify-center flex-1 py-1 text-slate-400 hover:text-amber-400 transition">
+            <i data-lucide="map-pin" class="w-5 h-5"></i>
+            <span class="text-[10px] font-semibold mt-0.5">Penanda (<span id="marker-count-mob">0</span>)</span>
+        </button>
+        <button id="mob-tab-kontrol" onclick="openMobileTab('kontrol')" class="flex flex-col items-center justify-center flex-1 py-1 text-slate-400 hover:text-amber-400 transition">
+            <i data-lucide="sliders" class="w-5 h-5"></i>
+            <span class="text-[10px] font-semibold mt-0.5">3D & Ukuran</span>
+        </button>
+    </nav>
+
+    <script>
+        // ============================================================
+        // 1. DATA 24 GUNUNG & KONFIGURASI 3 PIRINGAN SAN HE
+        // ============================================================
+        const MOUNTAINS_24 = [
+            { hanzi: '子', pinyin: 'Zi', sector: 'Utara', deg: 0 },
+            { hanzi: '癸', pinyin: 'Gui', sector: 'Utara', deg: 15 },
+            { hanzi: '丑', pinyin: 'Chou', sector: 'Timur Laut', deg: 30 },
+            { hanzi: '艮', pinyin: 'Gen', sector: 'Timur Laut', deg: 45 },
+            { hanzi: '寅', pinyin: 'Yin', sector: 'Timur Laut', deg: 60 },
+            { hanzi: '甲', pinyin: 'Jia', sector: 'Timur', deg: 75 },
+            { hanzi: '卯', pinyin: 'Mao', sector: 'Timur', deg: 90 },
+            { hanzi: '乙', pinyin: 'Yi', sector: 'Timur', deg: 105 },
+            { hanzi: '辰', pinyin: 'Chen', sector: 'Tenggara', deg: 120 },
+            { hanzi: '巽', pinyin: 'Xun', sector: 'Tenggara', deg: 135 },
+            { hanzi: '巳', pinyin: 'Si', sector: 'Tenggara', deg: 150 },
+            { hanzi: '丙', pinyin: 'Bing', sector: 'Selatan', deg: 165 },
+            { hanzi: '午', pinyin: 'Wu', sector: 'Selatan', deg: 180 },
+            { hanzi: '丁', pinyin: 'Ding', sector: 'Selatan', deg: 195 },
+            { hanzi: '未', pinyin: 'Wei', sector: 'Barat Daya', deg: 210 },
+            { hanzi: '坤', pinyin: 'Kun', sector: 'Barat Daya', deg: 225 },
+            { hanzi: '申', pinyin: 'Shen', sector: 'Barat Daya', deg: 240 },
+            { hanzi: '庚', pinyin: 'Geng', sector: 'Barat', deg: 255 },
+            { hanzi: '酉', pinyin: 'You', sector: 'Barat', deg: 270 },
+            { hanzi: '辛', pinyin: 'Xin', sector: 'Barat', deg: 285 },
+            { hanzi: '戌', pinyin: 'Xu', sector: 'Barat Laut', deg: 300 },
+            { hanzi: '乾', pinyin: 'Qian', sector: 'Barat Laut', deg: 315 },
+            { hanzi: '亥', pinyin: 'Hai', sector: 'Barat Laut', deg: 330 },
+            { hanzi: '壬', pinyin: 'Ren', sector: 'Utara', deg: 345 }
+        ];
+
+        // Offset presisi berdasarkan pusat Zi (子):
+        // Di Pan: 0° (Zi = 352.5°–7.5°)
+        // Ren Pan: -7.5° (Zi = 345°–360°)
+        // Tian Pan: +7.5° (Zi = 0°–15°)
+        const PLATES = {
+            dipan:   { name: 'Di Pan',   offset: 0,    stroke: '#f59e0b', text: '#fde047', bg: 'rgba(245, 158, 11, 0.14)' },
+            renpan:  { name: 'Ren Pan',  offset: -7.5, stroke: '#f97316', text: '#fdba74', bg: 'rgba(239, 68, 68, 0.14)' },
+            tianpan: { name: 'Tian Pan', offset: 7.5,  stroke: '#0ea5e9', text: '#7dd3fc', bg: 'rgba(14, 165, 233, 0.14)' }
+        };
+
+        // ============================================================
+        // 2. STATE APLIKASI
+        // ============================================================
+        const state = {
+            home: { lat: -7.281234, lng: 112.752341 }, // Default Surabaya
+            heading: 143,
+            radiusMeters: 150,
+            opacity: 0.75,
+            showOverlay: true,
+            plateMode: 'sanhe', // 'sanhe' | 'dipan' | 'renpan' | 'tianpan'
+            isCompassLive: false,
+            isLocked: false,
+            clickMode: 'none',  // 'none' | 'sha' | 'air' | 'jalan'
+            markers: [],
+            activeMobileTab: null,
+            isUpdatingFromMap: false,
+            mapLoaded: false
+        };
+
+        // Offscreen Canvas 1024x1024 untuk Geo-Referenced Image Overlay di MapLibre
+        const offscreenCanvas = document.createElement('canvas');
+        offscreenCanvas.width = 1024;
+        offscreenCanvas.height = 1024;
+
+        function normDeg(d) {
+            return ((d % 360) + 360) % 360;
+        }
+
+        // Hitung 24 Gunung berdasarkan offset piringan (0, -7.5, atau +7.5)
+        function getMountainByPlate(deg, plateKey = 'dipan') {
+            const offset = PLATES[plateKey].offset;
+            const adjusted = normDeg(deg - offset);
+            const idx = Math.floor(((adjusted + 7.5) % 360) / 15);
+            return MOUNTAINS_24[idx];
+        }
+
+        // Hitung 4 sudut koordinat geografis [[W,N], [E,N], [E,S], [W,S]]
+        function computeLoupanCoordinates(lat, lng, radiusMeters) {
+            const deltaLat = radiusMeters / 111320;
+            const deltaLng = radiusMeters / (111320 * Math.cos((lat * Math.PI) / 180));
+            const north = lat + deltaLat;
+            const south = lat - deltaLat;
+            const east = lng + deltaLng;
+            const west = lng - deltaLng;
+            return [
+                [west, north],
+                [east, north],
+                [east, south],
+                [west, south]
+            ];
+        }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const el = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-900/95 border-amber-500/50 text-amber-200',
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                warn: 'bg-red-950/95 border-red-500/50 text-red-200'
+            };
+            el.className = `${colors[type] || colors.info} border px-3.5 py-2.5 rounded-xl text-xs font-medium shadow-xl backdrop-blur-md text-center transition-opacity duration-300`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                setTimeout(() => el.remove(), 300);
+            }, 3000);
+        }
+
+        // ============================================================
+        // 3. RENDER LOUPAN SAN HE (UNTUK OFFSCREEN MAP & PANEL 2D)
+        // ============================================================
+        function drawRing24(ctx, rIn, rOut, plateKey, isBigSingle = false) {
+            const cfg = PLATES[plateKey];
+            const offset = cfg.offset;
+
+            // Background ring
+            ctx.beginPath();
+            ctx.arc(0, 0, rOut, 0, Math.PI * 2);
+            ctx.arc(0, 0, rIn, 0, Math.PI * 2, true);
+            ctx.fillStyle = cfg.bg;
+            ctx.fill();
+
+            // Lingkaran batas
+            ctx.beginPath();
+            ctx.arc(0, 0, rOut, 0, Math.PI * 2);
+            ctx.strokeStyle = cfg.stroke;
+            ctx.lineWidth = isBigSingle ? 4 : 2.5;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(0, 0, rIn, 0, Math.PI * 2);
+            ctx.strokeStyle = cfg.stroke;
+            ctx.lineWidth = isBigSingle ? 3 : 2;
+            ctx.stroke();
+
+            const ringThickness = rOut - rIn;
+            MOUNTAINS_24.forEach((m) => {
+                const startRad = ((m.deg + offset - 7.5) * Math.PI) / 180;
+                const midRad = ((m.deg + offset) * Math.PI) / 180;
+
+                // Garis pemisah sektor
+                ctx.beginPath();
+                ctx.moveTo(rIn * Math.sin(startRad), -rIn * Math.cos(startRad));
+                ctx.lineTo(rOut * Math.sin(startRad), -rOut * Math.cos(startRad));
+                ctx.strokeStyle = cfg.stroke;
+                ctx.lineWidth = isBigSingle ? 2 : 1.4;
+                ctx.stroke();
+
+                // Teks Hanzi & Pinyin
+                ctx.save();
+                ctx.rotate(midRad);
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+
+                ctx.fillStyle = m.deg === 0 ? '#ffffff' : cfg.text;
+                const hanziSize = Math.round(ringThickness * (isBigSingle ? 0.36 : 0.42));
+                ctx.font = `800 ${hanziSize}px "Inter", sans-serif`;
+                ctx.fillText(m.hanzi, 0, -(rIn + ringThickness * 0.62));
+
+                ctx.fillStyle = cfg.text;
+                const pinyinSize = Math.round(ringThickness * (isBigSingle ? 0.19 : 0.23));
+                ctx.font = `700 ${pinyinSize}px "Inter", sans-serif`;
+                ctx.fillText(m.pinyin, 0, -(rIn + ringThickness * 0.25));
+                ctx.restore();
+            });
+        }
+
+        function renderLoupanPlate(canvas, rotationDeg, mode, isMapOverlay = false) {
+            const ctx = canvas.getContext('2d');
+            const w = canvas.width;
+            const h = canvas.height;
+            const cx = w / 2;
+            const cy = h / 2;
+            const rMax = Math.min(cx, cy) - 10;
+
+            ctx.clearRect(0, 0, w, h);
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate((-rotationDeg * Math.PI) / 180);
+
+            // Latar piringan gelap semi-transparan agar kontras di atas satelit
+            ctx.beginPath();
+            ctx.arc(0, 0, rMax, 0, Math.PI * 2);
+            ctx.fillStyle = isMapOverlay ? 'rgba(9, 13, 22, 0.58)' : '#0f1219';
+            ctx.fill();
+
+            // Ring Derajat Luar (0°-360°)
+            const rDegIn = rMax * 0.91;
+            ctx.beginPath();
+            ctx.arc(0, 0, rMax, 0, Math.PI * 2);
+            ctx.strokeStyle = '#d97706';
+            ctx.lineWidth = isMapOverlay ? 4 : 3;
+            ctx.stroke();
+
+            for (let i = 0; i < 360; i += 5) {
+                const rad = (i * Math.PI) / 180;
+                const isMajor = i % 15 === 0;
+                const len = isMajor ? (rMax - rDegIn) * 0.85 : (rMax - rDegIn) * 0.45;
+                ctx.beginPath();
+                ctx.moveTo(rMax * Math.sin(rad), -rMax * Math.cos(rad));
+                ctx.lineTo((rMax - len) * Math.sin(rad), -(rMax - len) * Math.cos(rad));
+                ctx.strokeStyle = isMajor ? '#fbbf24' : 'rgba(245, 158, 11, 0.45)';
+                ctx.lineWidth = isMajor ? 2.5 : 1.2;
+                ctx.stroke();
+            }
+
+            // Garis Silang Derajat Utama (Utara-Selatan-Timur-Barat)
+            ctx.beginPath();
+            ctx.moveTo(0, -rDegIn); ctx.lineTo(0, rDegIn);
+            ctx.moveTo(-rDegIn, 0); ctx.lineTo(rDegIn, 0);
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Render Ring Sesuai Mode
+            if (mode === 'sanhe') {
+                // Luar: Tian Pan (Biru +7.5°), Tengah: Ren Pan (Oranye-Merah -7.5°), Dalam: Di Pan (Emas 0°)
+                drawRing24(ctx, rMax * 0.71, rDegIn, 'tianpan', false);
+                drawRing24(ctx, rMax * 0.51, rMax * 0.71, 'renpan', false);
+                drawRing24(ctx, rMax * 0.31, rMax * 0.51, 'dipan', false);
+            } else {
+                // Mode Fokus 1 Piringan Besar
+                drawRing24(ctx, rMax * 0.44, rDegIn, mode, true);
+                // Label nama piringan di bagian dalam
+                const cfg = PLATES[mode];
+                ctx.fillStyle = cfg.text;
+                ctx.font = `800 ${Math.round(rMax * 0.08)}px "Inter", sans-serif`;
+                ctx.textAlign = 'center';
+                ctx.fillText(cfg.name.toUpperCase(), 0, -rMax * 0.22);
+                ctx.font = `600 ${Math.round(rMax * 0.055)}px "Inter", sans-serif`;
+                ctx.fillText(`Offset ${cfg.offset > 0 ? '+' : ''}${cfg.offset}°`, 0, rMax * 0.26);
+            }
+
+            // Kolam Surga (Tian Chi) di pusat
+            ctx.beginPath();
+            ctx.arc(0, 0, rMax * 0.11, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(153, 27, 27, 0.35)';
+            ctx.fill();
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        // ============================================================
+        // 4. INISIALISASI MAPLIBRE GL JS & GEO-REFERENCED IMAGE SOURCE
+        // ============================================================
+        const map = new maplibregl.Map({
+            container: 'map',
+            style: {
+                version: 8,
+                sources: {
+                    'esri-satellite': {
+                        type: 'raster',
+                        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+                        tileSize: 256
+                    }
+                },
+                layers: [
+                    { id: 'esri-satellite-layer', type: 'raster', source: 'esri-satellite', minzoom: 0, maxzoom: 20 }
+                ]
+            },
+            center: [state.home.lng, state.home.lat],
+            zoom: 17,
+            pitch: 45,
+            bearing: 143,
+            maxPitch: 70,
+            antialias: true
+        });
+
+        // Marker Pusat Rumah
+        const homeEl = document.createElement('div');
+        homeEl.innerHTML = `
+            <div class="relative flex items-center justify-center">
+                <div class="absolute w-8 h-8 bg-amber-500/35 rounded-full animate-ping"></div>
+                <div class="w-6 h-6 bg-red-600 border-2 border-amber-200 rounded-full flex items-center justify-center text-[11px] shadow-lg">🏠</div>
+            </div>`;
+        const homeMarker = new maplibregl.Marker({ element: homeEl })
+            .setLngLat([state.home.lng, state.home.lat])
+            .addTo(map);
+
+        map.on('load', () => {
+            state.mapLoaded = true;
+
+            // 1. Render piringan ke offscreen canvas & tambahkan sebagai Geo-Referenced Image Source
+            renderLoupanPlate(offscreenCanvas, 0, state.plateMode, true);
+            const coords = computeLoupanCoordinates(state.home.lat, state.home.lng, state.radiusMeters);
+
+            map.addSource('loupan-overlay-src', {
+                type: 'image',
+                url: offscreenCanvas.toDataURL('image/png'),
+                coordinates: coords
+            });
+
+            map.addLayer({
+                id: 'loupan-overlay-layer',
+                type: 'raster',
+                source: 'loupan-overlay-src',
+                paint: {
+                    'raster-opacity': state.opacity,
+                    'raster-fade-duration': 0
+                }
+            });
+
+            // 2. Source & Layer Garis Vektor Penanda (Sha / Air / Jalan)
+            map.addSource('formation-lines', {
+                type: 'geojson',
+                data: { type: 'FeatureCollection', features: [] }
+            });
+            map.addLayer({
+                id: 'formation-lines-layer',
+                type: 'line',
+                source: 'formation-lines',
+                paint: {
+                    'line-color': ['get', 'color'],
+                    'line-width': 3,
+                    'line-dasharray': [2, 1.5],
+                    'line-opacity': 0.95
+                }
+            });
+
+            updateLoupanPanel();
+            syncPlateButtonsUI();
+        });
+
+        // Update koordinat overlay Loupan secara real-time (saat radius atau rumah berubah)
+        function updateMapLoupanCoordinates() {
+            if (!state.mapLoaded) return;
+            const src = map.getSource('loupan-overlay-src');
+            if (src) {
+                src.setCoordinates(computeLoupanCoordinates(state.home.lat, state.home.lng, state.radiusMeters));
+            }
+        }
+
+        // Update gambar overlay Loupan saat mode piringan berubah
+        function updateMapLoupanImage() {
+            if (!state.mapLoaded) return;
+            renderLoupanPlate(offscreenCanvas, 0, state.plateMode, true);
+            const src = map.getSource('loupan-overlay-src');
+            if (src) {
+                src.updateImage({ url: offscreenCanvas.toDataURL('image/png') });
+            }
+        }
+
+        // Sinkronisasi Peta -> HUD, Slider & Loupan Panel
+        map.on('move', () => {
+            const bearing = normDeg(map.getBearing());
+            const pitch = Math.round(map.getPitch());
+            const zoom = map.getZoom();
+
+            document.getElementById('hud-bearing').textContent = `${Math.round(bearing)}°`;
+            document.getElementById('hud-pitch').textContent = `${pitch}°`;
+            document.getElementById('hud-zoom').textContent = zoom.toFixed(1);
+
+            state.isUpdatingFromMap = true;
+            document.getElementById('slide-bearing').value = Math.round(bearing);
+            document.getElementById('val-bearing').textContent = `${Math.round(bearing)}°`;
+            document.getElementById('slide-pitch').value = pitch;
+            document.getElementById('val-pitch').textContent = `${pitch}°`;
+            document.getElementById('slide-zoom').value = zoom.toFixed(1);
+            document.getElementById('val-zoom').textContent = zoom.toFixed(1);
+            state.isUpdatingFromMap = false;
+
+            if (!state.isCompassLive && !state.isLocked) {
+                state.heading = bearing;
+                updateLoupanPanel();
+            }
+        });
+
+        // Klik peta untuk menambah penanda
+        map.on('click', (e) => {
+            if (state.clickMode === 'none') return;
+            addFormationMarker(state.clickMode, e.lngLat.lat, e.lngLat.lng);
+        });
+
+        // ============================================================
+        // 5. KONTROL MODE PIRINGAN & RADIUS REAL-TIME
+        // ============================================================
+        function setPlateMode(mode) {
+            state.plateMode = mode;
+            syncPlateButtonsUI();
+            updateMapLoupanImage();
+            updateLoupanPanel();
+        }
+
+        function syncPlateButtonsUI() {
+            const activeStyles = {
+                sanhe:   'bg-amber-500 text-slate-950 border-amber-400',
+                dipan:   'bg-amber-500 text-slate-950 border-amber-400',
+                renpan:  'bg-orange-500 text-slate-950 border-orange-400',
+                tianpan: 'bg-sky-500 text-slate-950 border-sky-400'
+            };
+
+            document.querySelectorAll('.plate-pill').forEach(btn => {
+                const p = btn.dataset.plate;
+                btn.className = 'plate-pill px-2.5 py-1 rounded-full text-[11px] font-bold transition ' +
+                    (p === state.plateMode ? activeStyles[p] : 'text-slate-300 hover:text-white');
+            });
+
+            document.querySelectorAll('.plate-btn').forEach(btn => {
+                const p = btn.dataset.plate;
+                if (p === state.plateMode) {
+                    btn.classList.add('ring-2', 'ring-amber-400', 'bg-slate-700');
+                } else {
+                    btn.classList.remove('ring-2', 'ring-amber-400', 'bg-slate-700');
+                }
+            });
+        }
+
+        function setRadiusMeters(val) {
+            const clamped = Math.max(20, Math.min(1000, Math.round(val)));
+            state.radiusMeters = clamped;
+            document.getElementById('slide-radius').value = clamped;
+            document.getElementById('val-radius').textContent = `${clamped} m`;
+            document.getElementById('quick-radius-val').textContent = `${clamped} m`;
+            updateMapLoupanCoordinates();
+        }
+
+        function adjustRadius(delta) {
+            setRadiusMeters(state.radiusMeters + delta);
+        }
+
+        function updateLoupanPanel() {
+            const h = normDeg(state.heading);
+            const s = normDeg(h + 180);
+            const mFacing = getMountainByPlate(h, 'dipan');
+            const mSitting = getMountainByPlate(s, 'dipan');
+
+            document.getElementById('info-facing-deg').textContent = `${h.toFixed(1)}°`;
+            document.getElementById('info-facing-shan').textContent = `${mFacing.sector} • ${mFacing.pinyin} ${mFacing.hanzi}`;
+            document.getElementById('info-sitting-deg').textContent = `${s.toFixed(1)}°`;
+            document.getElementById('info-sitting-shan').textContent = `${mSitting.sector} • ${mSitting.pinyin} ${mSitting.hanzi}`;
+
+            const canvas = document.getElementById('luopan-canvas');
+            renderLoupanPlate(canvas, h, state.plateMode, false);
+        }
+
+        // ============================================================
+        // 6. PENANDA LINGKUNGAN (SHA -> REN PAN, AIR/JALAN -> TIAN PAN)
+        // ============================================================
+        const MARKER_CONFIG = {
+            sha:   { label: 'Sha',   icon: '⛰️', color: '#ef4444', bg: 'bg-red-600',   plate: 'renpan',  plateLabel: 'Ren Pan' },
+            air:   { label: 'Air',   icon: '🌊', color: '#0ea5e9', bg: 'bg-sky-600',   plate: 'tianpan', plateLabel: 'Tian Pan' },
+            jalan: { label: 'Jalan', icon: '🛣️', color: '#eab308', bg: 'bg-amber-600', plate: 'tianpan', plateLabel: 'Tian Pan' }
+        };
+
+        function calcDistanceAndBearing(lat1, lng1, lat2, lng2) {
+            const R = 6371000;
+            const dLat = ((lat2 - lat1) * Math.PI) / 180;
+            const dLng = ((lng2 - lng1) * Math.PI) / 180;
+            const a = Math.sin(dLat / 2) ** 2 +
+                      Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) *
+                      Math.sin(dLng / 2) ** 2;
+            const distance = Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+
+            const y = Math.sin(dLng) * Math.cos((lat2 * Math.PI) / 180);
+            const x = Math.cos((lat1 * Math.PI) / 180) * Math.sin((lat2 * Math.PI) / 180) -
+                      Math.sin((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.cos(dLng);
+            const bearing = Math.round(normDeg((Math.atan2(y, x) * 180) / Math.PI));
+            return { distance, bearing };
+        }
+
+        function setClickMode(mode) {
+            state.clickMode = mode;
+            const banner = document.getElementById('map-mode-banner');
+            const text = document.getElementById('map-mode-text');
+
+            document.querySelectorAll('.mode-btn').forEach(btn => {
+                btn.classList.toggle('ring-2', btn.dataset.mode === mode);
+                btn.classList.toggle('ring-amber-400', btn.dataset.mode === mode);
+            });
+
+            if (mode === 'none') {
+                banner.classList.add('hidden');
+                map.getCanvas().style.cursor = '';
+            } else {
+                const labels = {
+                    sha:   'Ketuk peta untuk menandai Gunung/Gedung (Sha - Ren Pan)',
+                    air:   'Ketuk peta untuk menandai Sungai/Air (Tian Pan)',
+                    jalan: 'Ketuk peta untuk menandai Jalan (Tian Pan)'
+                };
+                text.textContent = labels[mode];
+                banner.classList.remove('hidden');
+                map.getCanvas().style.cursor = 'crosshair';
+                if (window.innerWidth < 1024) closeMobileDrawer();
+            }
+        }
+
+        function addFormationMarker(type, lat, lng) {
+            const id = Date.now() + Math.random();
+            const cfg = MARKER_CONFIG[type];
+
+            const el = document.createElement('div');
+            el.className = `${cfg.bg} text-white px-2 py-1 rounded-lg text-[10px] font-bold border border-white/85 shadow-lg flex items-center gap-1 whitespace-nowrap cursor-grab active:cursor-grabbing`;
+
+            const mapMarker = new maplibregl.Marker({ element: el, draggable: true })
+                .setLngLat([lng, lat])
+                .addTo(map);
+
+            const record = { id, type, lat, lng, mapMarker };
+            mapMarker.on('drag', () => {
+                const pos = mapMarker.getLngLat();
+                record.lat = pos.lat;
+                record.lng = pos.lng;
+                refreshMarkersAndLines();
+            });
+
+            state.markers.push(record);
+            refreshMarkersAndLines();
+
+            const { distance, bearing } = calcDistanceAndBearing(state.home.lat, state.home.lng, lat, lng);
+            const mInfo = getMountainByPlate(bearing, cfg.plate);
+            showToast(`${cfg.label}: ${bearing}° • ${mInfo.pinyin} ${mInfo.hanzi} (${cfg.plateLabel}) • ${distance}m`, 'success');
+        }
+
+        function refreshMarkersAndLines() {
+            const features = [];
+            const listEl = document.getElementById('markers-list');
+            listEl.innerHTML = '';
+
+            state.markers.forEach((m) => {
+                const cfg = MARKER_CONFIG[m.type];
+                const { distance, bearing } = calcDistanceAndBearing(state.home.lat, state.home.lng, m.lat, m.lng);
+                const mInfo = getMountainByPlate(bearing, cfg.plate);
+
+                // Update label marker di peta
+                m.mapMarker.getElement().innerHTML =
+                    `<span>${cfg.icon}</span><span>${cfg.label}: ${bearing}° • ${mInfo.pinyin} ${mInfo.hanzi} (${cfg.plateLabel}) • ${distance}m</span>`;
+
+                // Garis GeoJSON dari rumah ke penanda
+                features.push({
+                    type: 'Feature',
+                    properties: { color: cfg.color },
+                    geometry: {
+                        type: 'LineString',
+                        coordinates: [[state.home.lng, state.home.lat], [m.lng, m.lat]]
+                    }
+                });
+
+                // Item daftar di panel Penanda
+                const item = document.createElement('div');
+                item.className = 'flex items-center justify-between bg-slate-950/85 border border-slate-800 px-2.5 py-2 rounded-xl';
+                item.innerHTML = `
+                    <div class="leading-tight">
+                        <div class="font-bold text-slate-100 flex items-center gap-1.5">
+                            <span>${cfg.icon}</span> ${cfg.label}
+                            <span class="text-amber-400 font-mono">${distance} m</span>
+                        </div>
+                        <div class="text-[10px] text-slate-400 mt-0.5">
+                            ${bearing}° • <strong class="text-slate-200">${mInfo.pinyin} ${mInfo.hanzi}</strong> (${cfg.plateLabel})
+                        </div>
+                    </div>
+                    <button onclick="removeMarker(${m.id})" class="p-1.5 text-slate-400 hover:text-red-400 transition" title="Hapus">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                    </button>`;
+                listEl.appendChild(item);
+            });
+
+            if (state.markers.length === 0) {
+                listEl.innerHTML = `<div class="text-center py-4 text-slate-500 text-[11px]">Belum ada penanda. Pilih kategori di atas lalu ketuk peta.</div>`;
+            }
+
+            document.getElementById('marker-count-desk').textContent = state.markers.length;
+            document.getElementById('marker-count-mob').textContent = state.markers.length;
+
+            if (state.mapLoaded && map.getSource('formation-lines')) {
+                map.getSource('formation-lines').setData({ type: 'FeatureCollection', features });
+            }
+            lucide.createIcons();
+        }
+
+        function removeMarker(id) {
+            const idx = state.markers.findIndex(m => m.id === id);
+            if (idx > -1) {
+                state.markers[idx].mapMarker.remove();
+                state.markers.splice(idx, 1);
+                refreshMarkersAndLines();
+            }
+        }
+
+        function clearAllMarkers() {
+            state.markers.forEach(m => m.mapMarker.remove());
+            state.markers = [];
+            refreshMarkersAndLines();
+            showToast('Semua penanda dihapus.', 'info');
+        }
+
+        // ============================================================
+        // 7. SENSOR KOMPAS HP REAL-TIME & GPS
+        // ============================================================
+        let sensorReceived = false;
+
+        function handleOrientation(event) {
+            if (!state.isCompassLive || state.isLocked) return;
+            let heading = null;
+            if (typeof event.webkitCompassHeading === 'number') {
+                heading = event.webkitCompassHeading;
+            } else if (event.alpha !== null) {
+                heading = 360 - event.alpha;
+            }
+            if (heading === null || isNaN(heading)) return;
+
+            sensorReceived = true;
+            heading = normDeg(heading);
+            const diff = ((heading - state.heading + 540) % 360) - 180;
+            state.heading = normDeg(state.heading + diff * 0.25);
+
+            updateLoupanPanel();
+            if (document.getElementById('toggle-map-follow').checked) {
+                map.setBearing(state.heading);
+            }
+        }
+
+        async function toggleLiveCompass() {
+            if (state.isCompassLive) {
+                stopLiveCompass();
+                return;
+            }
+            if (!window.DeviceOrientationEvent) {
+                setSensorBadge('Sensor tidak tersedia', 'warn');
+                showToast('Perangkat ini tidak mendukung sensor kompas. Gunakan slider atau putar peta manual.', 'warn');
+                return;
+            }
+            if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+                try {
+                    const perm = await DeviceOrientationEvent.requestPermission();
+                    if (perm !== 'granted') {
+                        showToast('Izin sensor kompas ditolak.', 'warn');
+                        return;
+                    }
+                } catch {
+                    showToast('Gagal meminta izin sensor (wajib HTTPS di HP).', 'warn');
+                    return;
+                }
+            }
+
+            state.isCompassLive = true;
+            sensorReceived = false;
+            window.addEventListener('deviceorientationabsolute', handleOrientation, true);
+            window.addEventListener('deviceorientation', handleOrientation, true);
+
+            document.getElementById('btn-compass-text').textContent = 'Matikan Kompas';
+            document.getElementById('btn-compass').classList.replace('from-amber-600', 'from-emerald-600');
+            document.getElementById('btn-compass').classList.replace('to-amber-500', 'to-emerald-500');
+            setSensorBadge('Kompas HP Aktif', 'live');
+            showToast('Kompas HP aktif! Arahkan HP Anda.', 'success');
+
+            setTimeout(() => {
+                if (state.isCompassLive && !sensorReceived) {
+                    setSensorBadge('Sensor tidak terdeteksi', 'warn');
+                    showToast('Sensor kompas tidak terdeteksi (Laptop/PC). Putar peta atau slider secara manual.', 'info');
+                }
+            }, 2000);
+        }
+
+        function stopLiveCompass() {
+            state.isCompassLive = false;
+            window.removeEventListener('deviceorientationabsolute', handleOrientation, true);
+            window.removeEventListener('deviceorientation', handleOrientation, true);
+
+            document.getElementById('btn-compass-text').textContent = 'Kompas HP';
+            document.getElementById('btn-compass').classList.replace('from-emerald-600', 'from-amber-600');
+            document.getElementById('btn-compass').classList.replace('to-emerald-500', 'to-amber-500');
+            setSensorBadge('Mode Manual', 'manual');
+        }
+
+        function toggleLockHeading() {
+            state.isLocked = !state.isLocked;
+            const btnText = document.getElementById('btn-lock-text');
+            const lockIcon = document.getElementById('lock-icon');
+            const btn = document.getElementById('btn-lock');
+
+            if (state.isLocked) {
+                btnText.textContent = 'Terkunci';
+                lockIcon.setAttribute('data-lucide', 'lock');
+                btn.classList.add('border-amber-500', 'bg-amber-500/20', 'text-amber-300');
+                showToast(`Arah dikunci di ${state.heading.toFixed(1)}°`, 'info');
+            } else {
+                btnText.textContent = 'Kunci Arah';
+                lockIcon.setAttribute('data-lucide', 'unlock');
+                btn.classList.remove('border-amber-500', 'bg-amber-500/20', 'text-amber-300');
+                showToast('Kunci arah dilepas.', 'info');
+            }
+            lucide.createIcons();
+        }
+
+        function setSensorBadge(text, mode) {
+            const dot = document.getElementById('sensor-dot');
+            document.getElementById('sensor-text').textContent = text;
+            dot.className = 'w-2 h-2 rounded-full ' + (
+                mode === 'live' ? 'bg-emerald-400 animate-pulse' :
+                mode === 'warn' ? 'bg-red-400' : 'bg-amber-400'
+            );
+        }
+
+        function setHomeLocation(lat, lng) {
+            state.home.lat = lat;
+            state.home.lng = lng;
+            document.getElementById('input-lat').value = lat.toFixed(6);
+            document.getElementById('input-lng').value = lng.toFixed(6);
+            homeMarker.setLngLat([lng, lat]);
+            updateMapLoupanCoordinates();
+            refreshMarkersAndLines();
+        }
+
+        function setHomeToMapCenter() {
+            const c = map.getCenter();
+            setHomeLocation(c.lat, c.lng);
+            showToast('Pusat rumah dipindah ke tengah peta!', 'success');
+        }
+
+        function applyManualCoords() {
+            const lat = parseFloat(document.getElementById('input-lat').value);
+            const lng = parseFloat(document.getElementById('input-lng').value);
+            if (isNaN(lat) || isNaN(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+                showToast('Koordinat tidak valid!', 'warn');
+                return;
+            }
+            setHomeLocation(lat, lng);
+            flyToHome();
+            showToast('Koordinat pusat diperbarui.', 'success');
+        }
+
+        function getMyGPS() {
+            if (!navigator.geolocation) {
+                showToast('Browser tidak mendukung GPS.', 'warn');
+                return;
+            }
+            showToast('Mencari lokasi GPS...', 'info');
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    setHomeLocation(pos.coords.latitude, pos.coords.longitude);
+                    flyToHome();
+                    showToast('Lokasi GPS berhasil ditemukan!', 'success');
+                },
+                () => showToast('Gagal mengakses GPS. Pastikan izin lokasi & HTTPS aktif.', 'warn'),
+                { enableHighAccuracy: true, timeout: 10000 }
+            );
+        }
+
+        function flyToHome() {
+            map.flyTo({ center: [state.home.lng, state.home.lat], zoom: 17.5, duration: 900 });
+        }
+
+        function applyPreset(type) {
+            if (type === 'utara') map.easeTo({ bearing: 0, pitch: 0, duration: 700 });
+            else if (type === 'hadap') map.easeTo({ bearing: state.heading, pitch: 40, duration: 700 });
+            else if (type === '2d') map.easeTo({ pitch: 0, duration: 700 });
+            else if (type === '3d') map.easeTo({ pitch: 55, duration: 700 });
+        }
+
+        // ============================================================
+        // 8. EVENT LISTENERS SLIDER & TATA LETAK RESPONSIF
+        // ============================================================
+        document.getElementById('slide-radius').addEventListener('input', (e) => {
+            setRadiusMeters(parseFloat(e.target.value));
+        });
+
+        document.getElementById('slide-opacity').addEventListener('input', (e) => {
+            const val = parseInt(e.target.value);
+            state.opacity = val / 100;
+            document.getElementById('val-opacity').textContent = `${val}%`;
+            if (state.mapLoaded && map.getLayer('loupan-overlay-layer')) {
+                map.setPaintProperty('loupan-overlay-layer', 'raster-opacity', state.showOverlay ? state.opacity : 0);
+            }
+        });
+
+        document.getElementById('toggle-overlay').addEventListener('change', (e) => {
+            state.showOverlay = e.target.checked;
+            if (state.mapLoaded && map.getLayer('loupan-overlay-layer')) {
+                map.setPaintProperty('loupan-overlay-layer', 'raster-opacity', state.showOverlay ? state.opacity : 0);
+            }
+        });
+
+        document.getElementById('slide-bearing').addEventListener('input', (e) => {
+            if (state.isUpdatingFromMap) return;
+            const val = parseFloat(e.target.value);
+            map.setBearing(val);
+            if (!state.isCompassLive && !state.isLocked) {
+                state.heading = normDeg(val);
+                updateLoupanPanel();
+            }
+        });
+
+        document.getElementById('slide-pitch').addEventListener('input', (e) => {
+            if (state.isUpdatingFromMap) return;
+            map.setPitch(parseFloat(e.target.value));
+        });
+
+        document.getElementById('slide-zoom').addEventListener('input', (e) => {
+            if (state.isUpdatingFromMap) return;
+            map.setZoom(parseFloat(e.target.value));
+        });
+
+        // Desktop Sidebar Collapse & Sub-tab
+        function toggleDesktopSidebar(side) {
+            const el = document.getElementById(side === 'left' ? 'sidebar-left' : 'sidebar-right');
+            el.classList.toggle('lg:flex');
+            setTimeout(() => map.resize(), 310);
+        }
+
+        function switchRightSubTab(tab) {
+            const secK = document.getElementById('section-kontrol');
+            const secP = document.getElementById('section-penanda');
+            const btnK = document.getElementById('desk-tab-kontrol');
+            const btnP = document.getElementById('desk-tab-penanda');
+
+            if (tab === 'kontrol') {
+                secK.classList.remove('hidden');
+                secP.classList.add('hidden');
+                btnK.className = 'flex-1 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 transition flex items-center justify-center gap-1.5';
+                btnP.className = 'flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition flex items-center justify-center gap-1.5';
+            } else {
+                secK.classList.add('hidden');
+                secP.classList.remove('hidden');
+                btnP.className = 'flex-1 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 transition flex items-center justify-center gap-1.5';
+                btnK.className = 'flex-1 py-1.5 text-xs font-semibold rounded-lg text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 transition flex items-center justify-center gap-1.5';
+            }
+        }
+
+        // Mobile Bottom Drawer
+        function openMobileTab(tab) {
+            const drawer = document.getElementById('mobile-drawer');
+            const body = document.getElementById('mobile-drawer-body');
+            const title = document.getElementById('mobile-drawer-title');
+
+            if (state.activeMobileTab === tab) {
+                closeMobileDrawer();
+                return;
+            }
+
+            restoreSectionsToDesktop();
+            state.activeMobileTab = tab;
+
+            const titles = {
+                loupan:  'Loupan Digital & GPS',
+                penanda: 'Penanda Sha / Air / Jalan',
+                kontrol: '3D Kamera & Ukuran Loupan'
+            };
+            title.textContent = titles[tab];
+
+            const sec = document.getElementById(`section-${tab}`);
+            sec.classList.remove('hidden');
+            body.appendChild(sec);
+
+            drawer.classList.remove('translate-y-full');
+            highlightMobileNav(tab);
+        }
+
+        function closeMobileDrawer() {
+            document.getElementById('mobile-drawer').classList.add('translate-y-full');
+            state.activeMobileTab = null;
+            highlightMobileNav('peta');
+        }
+
+        function highlightMobileNav(active) {
+            ['peta', 'loupan', 'penanda', 'kontrol'].forEach(t => {
+                const btn = document.getElementById(`mob-tab-${t}`);
+                btn.classList.toggle('text-amber-400', t === active);
+                btn.classList.toggle('text-slate-400', t !== active);
+            });
+        }
+
+        function restoreSectionsToDesktop() {
+            document.getElementById('sidebar-left').appendChild(document.getElementById('section-loupan'));
+            const rightContent = document.getElementById('right-panel-content');
+            rightContent.appendChild(document.getElementById('section-kontrol'));
+            rightContent.appendChild(document.getElementById('section-penanda'));
+            document.getElementById('section-loupan').classList.remove('hidden');
+        }
+
+        window.addEventListener('resize', () => {
+            if (window.innerWidth >= 1024 && state.activeMobileTab) {
+                closeMobileDrawer();
+                restoreSectionsToDesktop();
+                switchRightSubTab('kontrol');
+            }
+            map.resize();
+        });
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>
